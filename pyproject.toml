@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tdxdata"
-version = "0.2.13"
-description = "TDX (通达信) 2026-09 新版行情协议客户端 — realtime A-share quotes"
+version = "0.2.14"
+description = "TDX (通达信) 2026-09 新版行情协议 Python 客户端 — A股行情/K线/复权/龙虎榜/两融/大宗交易/财报"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "tdxdata contributors" }]
-keywords = ["tdx", "通达信", "tongdaxin", "a-share", "A股", "行情", "stock", "quotes", "market-data", "quant", "pytdx"]
+keywords = ["tdx", "通达信", "tongdaxin", "a-share", "A股", "行情", "stock", "quotes", "market-data", "quant", "pytdx", "longhubang", "dragon-tiger-list", "margin-trading", "block-trade", "financial-statements", "tdx-protocol", "a-share-data"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Financial and Insurance Industry",

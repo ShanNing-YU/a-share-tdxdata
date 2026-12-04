@@ -62,3 +62,21 @@ TCP 7709 协议本身的版本标识、命令族（0c02 init / 0c03 tdxlevel / 0
 
 - `src/tdxdata/gbbq_keys.py` 中的密钥表（4176 字节）为通达信客户端常量，第三方实现（pytdx `reader/gbbq_reader.py`）均直接引用；
   格式分析（29 字节/条 = 前 24 字节加密 + 后 5 字节明文，3DES 族查表）来自公开的社区分析文章。
+
+## bensema/gotdx (MIT License)
+
+- 仓库: https://github.com/bensema/gotdx
+- 借用内容: 通达信 7615 ICFQS TQLEX 龙虎榜入口 `CWServ.cfg_fx_yzlhb` 及 `yybxq` / `tjyyb` / `yzxq` 的参数顺序事实。
+- 说明: `src/tdxdata/lhb.py` 为本项目独立实现（stdlib urllib、结果集转表、多表返回），仅参考接口事实，未复制其源码。
+
+## N2XK/easy-tdx-plus (MIT License)
+
+- 仓库: https://github.com/N2XK/easy-tdx-plus
+- 借用内容: ICFQS TQLEX 龙虎榜/hot 网关、tdxhub `TdxShareCW` 三大报表入口的接口事实交叉核对。
+- 说明: 同上；不复制源码。
+
+## electkismet/eltdx (MIT License)
+
+- 仓库: https://github.com/electkismet/eltdx
+- 借用内容: `src/tdxdata/financial_labels.py` 的 F10 三大报表字段中文名（`f10/fields.py` 的已确认标签，含通用/银行/券商/保险四套模板）。
+- 说明: 只保留字段标签，不复制其解析逻辑；原始 `Txxx` 列名始终保留。

@@ -7,9 +7,18 @@
 
 通达信（TDX）新版行情协议 Python 客户端 — 2026-09 协议逆向适配。
 
+覆盖实时行情、K线、复权、龙虎榜、两融、大宗交易、增持减持、业绩预告、三大报表；纯 Python、零依赖、不需要通达信客户端和 API key。
+
 老 pytdx / mootdx / xmtdx 的协议 2026-09-10 起被通达信服务器拒绝（服务端协议改动：版本标识 + 命令族 + zlib 流式压缩）。tdxdata 是逆向新协议后的独立实现。
 
-**A-share (CN) realtime quote client for TDX's 2026-09 protocol.**
+**A-share (CN) market data client for TDX's 2026-09 protocol: quotes, bars, adjusted prices, dragon-tiger list, margin trading, block trades, financial statements. Pure Python, no TDX client, no API key.**
+
+## 0.2.14 新增
+
+- 龙虎榜：个股营业部明细、上榜摘要、列表、营业部/机构/游资维度。
+- 数据页：两融个股/市场/行业、大宗交易个股/市场/行业、增持减持、业绩预告。
+- 三大报表：资产负债表、利润表、现金流量表，带中文字段映射。
+- 全部免客户端、免 key。
 
 ## 快速开始
 
@@ -72,6 +81,69 @@ c.close()
 
 复权为**仿射口径**（复权价 = A × 原始价 + B），与通达信桌面端对齐；成交量 / 成交额不复权。
 
+龙虎榜（7615 TQLEX，免客户端、免 key）：
+
+```python
+from tdxdata import LhbClient
+
+lhb = LhbClient()                         # 默认 hot.icfqs.com:7615
+r = lhb.stock_detail("000059", "2026-10-23", "2026-10-23")
+for row in r.rows:                        # 第一张表 = 营业部明细
+    print(row["yyb"], row["mrje"], row["mcje"])
+print(r.tables[1].rows[0]["sbmc"])        # 第二张表 = 上榜原因
+
+lhb.yyb_detail("国泰海通证券...", "2026-10-01", "2026-10-23")   # 营业部维度
+lhb.yz_detail("游资代码", "2026-10-01", "2026-10-23")           # 游资维度
+lhb.daily_list("2026-10-23")                                    # 每日列表
+```
+
+返回 `LhbResult.tables` 保留多张结果表；`.rows` 是第一张表。日期接受 `YYYY-MM-DD` 或 `YYYYMMDD`，代码接受 `000059` / `000059.SZ` / `59`。
+
+数据页接口带字段映射：`r.labeled_rows` / `r.tables[0].labeled_rows` 返回中文表头；`.rows` 保留服务端原始列名。
+
+数据页其他数据（同一套 7615 TQLEX，免客户端、免 key）：
+
+```python
+from tdxdata import DataCenterClient
+
+dc = DataCenterClient()                     # 默认 page3.tdx.com.cn:7615
+
+dc.lhb_list(0, 0)                           # 龙虎榜列表（实测 76 行）
+dc.margin_stock("2026-12-03")               # 个股融资融券
+dc.margin_market()                          # 两融市场汇总
+dc.margin_industry()                        # 两融行业汇总
+dc.block_stock("2026-12-03")                # 大宗交易个股
+dc.block_market()                           # 大宗交易月度汇总
+dc.block_industry()                         # 大宗交易行业汇总
+dc.holder_change("2026-12")                 # 重要股东增持减持
+dc.earnings_forecast("2026-12-31")          # 业绩预告
+```
+
+`T003 / T004 / T005 ...` 这类列名是通达信服务端原始字段，库不做语义猜测；按接口实际 `columns` 使用。
+
+历史补法：
+
+- 龙虎榜个股明细：`stock_detail(code, start, end)` 支持日期区间。
+- 两融个股 / 大宗个股：按交易日逐日调 `margin_stock(date)` / `block_stock(date)`。
+- 增持减持：按月调 `holder_change(month)`。
+- 业绩预告：按报告期调 `earnings_forecast(report_date)`。
+- 龙虎榜列表：`lhb_list` 的 `date` 实测被服务端忽略，只返回最新列表；历史列表需另找入口。
+- 三大报表：一次返回 113/115/103 期（资产/利润/现金），更长历史尚未验证。
+
+F10 三大报表（page3 `CWServ.tdxf10_gg_cwfx`，免客户端、免 key）：
+
+```python
+from tdxdata import FinancialClient
+
+f = FinancialClient()                       # 默认 page3.tdx.com.cn:7615
+bs = f.balance_sheet("000059")              # 资产负债表，数据在 tables[0]
+print(bs.labeled_rows[0]["货币资金"])        # 中文表头
+f.income_statement("000059")                # 利润表
+f.cashflow_statement("000059")              # 现金流量表
+```
+
+`labeled_rows` 按 `tables[1].rows[0]["nhytype"]` 选择模板（0 通用 / 1 银行 / 2 券商 / 3 保险）；原始 `rows` 保留 `Txxx`。
+
 CLI：
 
 ```bash
@@ -94,6 +166,8 @@ tdxdata-qx adjust 600519 -n 20       # 近 20 根日线：原始 / 前复权 / �
 | **除权除息（股本变迁）** | 0f 00 | ✅ 按个股，无需客户端（2026-11-13 新增） |
 | **前/后复权 K 线** | — | ✅ 仿射口径，与通达信桌面端对齐（2026-11-13 新增） |
 | **整表权息表（20.8 万条/7417 只）** | HTTP dbf 包 | ✅ 官方数据站直下，无需客户端（2026-11-13 新增） |
+| **龙虎榜明细（个股/营业部/游资/每日列表）** | 7615 TQLEX | ✅ 免客户端、免 key（2026-12-04 新增） |
+| **数据页：龙虎榜列表/两融/大宗/增减持/业绩预告** | 7615 TQLEX | ✅ 免客户端、免 key（2026-12-04 新增） |
 | 多主站并发（43 IP 轮询、坏 IP 剔除） | — | ✅ 全市场快照 ~12-15 分钟 |
 | 批量快照（单包多只） | 0c01 身份会话 | ⚠️ 服务端需 0c01 会话，已放弃（单只循环+并发替代） |
 | 全量历史K线（单请求批量全市场） | — | ❌ 新版客户端用本地文件+增量，服务器无此接口（单只循环可拉任意股票） |
@@ -104,6 +178,7 @@ tdxdata-qx adjust 600519 -n 20       # 近 20 根日线：原始 / 前复权 / �
 - 单出口并发 >60 会触发出口级限流（热状态，需长冷却）→ 默认 43 连接
 - 3 个主站 IP 连接即 reset（已从 servers.txt 剔除）
 - 大数据量响应为 zlib 压缩流（小数据量明文），客户端已统一处理（`client.maybe_decompress`）
+- 龙虎榜走 `hot.icfqs.com:7615` 明文 HTTP；`daily_list` 对部分日期可能返回 0 行，先看 `stock_detail` 是否正常；控制请求频率
 - 少数股票 5min 含 13:00 一根 bar（服务器行为，与旧 pytdx 主库一致）
 - 无效代码（不存在的股票代码）返回未定义数据（bars 可能含乱码日期、quotes 可能重定向到其他代码），调用方需保证传入有效代码
 - quotes 对基金（ETF）价格精度为 0.001 元 → 返回价 ×10（510300 实际 4.523 会显示 45.23，pytdx 同款行为）；基金行情请用 snap/bars（float32 直读，精度正确）

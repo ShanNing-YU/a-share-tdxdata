@@ -3,6 +3,42 @@
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 > 0.2.0 之前未系统记录变更历史，本文件自 0.2.0 起维护。
 
+## [0.2.14] — 2026-12-04
+
+### 新增
+
+- **`LhbClient`：通达信 7615 TQLEX 龙虎榜 HTTP 客户端**（免客户端、免 key）。
+  - `stock_detail(code, start, end)`：个股龙虎榜营业部明细 + 上榜摘要（2 张表）。
+  - `yyb_detail(yyb_name, start, end)`：营业部维度。
+  - `yz_detail(code, start, end)`：游资维度。
+  - `daily_list(date)`：每日游资龙虎榜列表。
+  - 返回 `LhbResult`，保留 `tables` 多表；`.rows` 是第一张表。日期接受 `YYYY-MM-DD` / `YYYYMMDD`，代码接受 `000059` / `000059.SZ` / `59`。
+  - 只依赖标准库 `urllib`，不加 `requests`；默认绕过系统代理，避免 WSL 代理把国内 7615 流量带偏。
+  - 实测：`000059` / `2026-10-23` → 10 条营业部明细 + 1 条上榜摘要，字段含 `yyb / mrje / mcje / dealtype / deallevel / sbmc / zdf`。
+- **`DataCenterClient`：数据页 7615 TQLEX 客户端**（同一套 HTTP，免客户端、免 key）。
+  - `lhb_list(category, page)`：龙虎榜列表（`tdxsj_lhbd_lhbzl`；实测 76 行）。
+  - `margin_stock(date)` / `margin_market()` / `margin_industry()`：两融个股/市场/行业。
+  - `block_stock(date)` / `block_market()` / `block_industry()`：大宗交易个股/市场/行业。
+  - `holder_change(month)` / `earnings_forecast(report_date)`：增持减持 / 业绩预告。
+  - 原始 `T00x` 字段不臆造语义，按返回的 `columns` 使用。
+  - 实测（2026-12-04）：龙虎榜列表 76 行、两融个股 10 行、两融市场 725 行、两融行业 30 行、大宗个股 10 行、大宗市场 13 行、大宗行业 32 行、增持减持 40 行、业绩预告 22 行。
+- **字段语义映射**：`src/tdxdata/field_maps.py`，按数据页 HTML 表头映射龙虎榜/两融/大宗/增减持/业绩预告字段；`labeled_rows` 返回中文表头，原始 `rows` 保留 `T00x`。
+  - 已实测：`margin_stock(...).labeled_rows` 为「融资余额/融资买入额/融资偿还额/融资净买入/融券余额/融券余量/融券卖出量/融券偿还量/融券净卖出」。
+  - 龙虎榜列表、龙虎榜个股/营业部/机构、大宗、增减持、业绩预告均已映射；未确认的 `T010-T012` 保留原名。
+  - 三大报表改用 `CWServ.tdxf10_gg_cwfx` + `financial_labels.py`，不再使用无标签的 `TdxShareCW`。
+- **历史验证**：两融个股 `2026-12-02` 10 行、大宗个股 `2026-12-02` 10 行、增持减持 `2026-11` 40 行、业绩预告 `2026-09-30` 40 行；龙虎榜列表 `date` 被服务端忽略，仍返回最新列表。
+
+- **`FinancialClient`：F10 三大报表客户端**（`CWServ.tdxf10_gg_cwfx`，page3 7615 TQLEX，免客户端、免 key）。
+  - `balance_sheet(code)` / `income_statement(code)` / `cashflow_statement(code)`。
+  - 数据在 `tables[0]`；`tables[1]` 是 `nhytype` 模板元数据（0 通用 / 1 银行 / 2 券商 / 3 保险）。
+  - `financial_labels.py` 提供四种模板的全部已确认字段中文名；`labeled_rows` 输出中文表头，原始 `rows` 保留 `Txxx`。
+  - 实测：`000059` 资产负债表 113 期、利润表 115 期、现金流量表 103 期；资产总计 = 负债合计 + 所有者权益合计，净利润 = 归母 + 少数股东，现金净增加额 = 经营 + 投资 + 筹资，三条恒等式均对上。
+
+### 测试
+
+- 新增 `tests/test_lhb.py` 与 `tests/fixtures/lhb_000059_20261023.json`（离线解析 + 参数规范化 + 错误处理；`TDXDATA_LIVE=1` 时跑真实接口）。
+- `__version__` / `pyproject.toml` 同步到 `0.2.14`。
+
 ## [0.2.13] — 2026-11-13
 
 ### 文档（一致性）
