@@ -155,6 +155,10 @@ tdxdata-qx gbbq --code 600519        # 下载整表权息表 + 列出该股事�
 tdxdata-qx adjust 600519 -n 20       # 近 20 根日线：原始 / 前复权 / 后复权对照
 ```
 
+## 从 pytdx 迁移
+
+老 pytdx 的旧协议在 2026-09-10 后失效；`TdxClient` / `quotes` / `bars` / `finance` / `xdxr` 的对应关系和差异见 [docs/PYTDX_MIGRATION.md](docs/PYTDX_MIGRATION.md)。
+
 ## 功能
 
 | 接口 | 命令 | 状态 |
