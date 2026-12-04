@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tdxdata"
-version = "0.2.14"
+version = "0.2.15"
 description = "TDX (通达信) 2026-09 新版行情协议 Python 客户端 — A股行情/K线/复权/龙虎榜/两融/大宗交易/财报"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -34,7 +34,7 @@ from .datacenter import DataCenterClient, PAGE3_URL
 from .financials import F10_REPORT_URL, FinancialClient
 from .pool2 import Pool  # 0.2.0: 顶层导出并发池（含 finance_all），否则 import tdxdata; tdxdata.Pool 不可见
 
-__version__ = "0.2.14"  # ponytail: 与 pyproject.toml 手工同步；tests 里有漂移断言兜底
+__version__ = "0.2.15"  # ponytail: 与 pyproject.toml 手工同步；tests 里有漂移断言兜底
 __all__ = ["TdxClient", "Pool", "market_of", "parse_snap", "__version__",
            # 权息 / 复权（2026-11-13 新增）
            "GBBQ_URL", "download_gbbq", "read_gbbq", "decrypt_record", "decrypt_records",
